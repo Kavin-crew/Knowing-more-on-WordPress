@@ -1,5 +1,5 @@
 <?php
-
+require get_theme_file_path('/inc/search-route.php');
 ////////////////////////////////////
 // Add new custom field in results of rest api request
 ////////////////////////////////////
