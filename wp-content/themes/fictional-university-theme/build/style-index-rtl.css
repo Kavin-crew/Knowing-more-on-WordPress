@@ -1477,7 +1477,7 @@ body.login {
 .search-overlay {
   overflow-y: auto;
   overflow-x: hidden;
-  z-index: 110;
+  z-index: 9999;
   position: fixed;
   top: 0;
   right: 0;

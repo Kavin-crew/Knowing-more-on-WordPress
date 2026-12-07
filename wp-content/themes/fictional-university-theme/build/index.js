@@ -173,21 +173,67 @@ class Search {
       }
     }
   }
-  getResults() {
-    const searchTerm = this.searchField.value;
-    const postsUrl = `${universityData.root_url}/wp-json/wp/v2/posts?search=${encodeURIComponent(searchTerm)}`;
-    const pagesUrl = `${universityData.root_url}/wp-json/wp/v2/pages?search=${encodeURIComponent(searchTerm)}`;
-    Promise.all([axios__WEBPACK_IMPORTED_MODULE_0__["default"].get(postsUrl), axios__WEBPACK_IMPORTED_MODULE_0__["default"].get(pagesUrl)]).then(([posts, pages]) => {
-      const combinedResults = posts.data.concat(pages.data);
-      this.resultsDiv.innerHTML = `<h2 class="search-overlay__section-title">General Information</h2>
-            ${combinedResults.length ? '<ul class="link-list min-list">' : '<p>No general information matches that search.</p>'}
-            ${combinedResults.map(item => `<li><a href="${item.link}">${item.title.rendered}</a> ${item.type == 'post' ? `by ${item.authorName}` : ''}</li>`).join('')}
-            ${combinedResults.length ? '</ul>' : ''}`;
+  async getResults() {
+    try {
+      const response = await axios__WEBPACK_IMPORTED_MODULE_0__["default"].get(universityData.root_url + '/wp-json/university/v1/search?term=' + this.searchField.value);
+      const results = response.data;
+      this.resultsDiv.innerHTML = `
+                <div class="row">
+                    <div class="one-third">
+                        <h2 class="search-overlay__section-title">General Information</h2>
+                        ${results.generalInfo.length ? '<ul class="link-list min-list">' : '<p>No general information matches that search.</p>'}
+                        ${results.generalInfo.map(item => `<li><a href="${item.permalink}">${item.title}</a> ${item.type == 'post' ? `by ${item.authorName}` : ''}</li>`).join('')}
+                        ${results.generalInfo.length ? '</ul>' : ''}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="one-third">
+                        <h2 class="search-overlay__section-title">Programs</h2>
+                        ${results.programs.length ? `<ul class="link-list min-list">` : `<p>No programs match that search. <a href=${universityData.root_url}/programs/>View all programs</a></p>`}
+                        ${results.programs.map(item => `<li"><a href="${item.permalink}">${item.title}</a></li>`).join('')}
+                        ${results.programs.length ? '</ul>' : ''}
+
+                        <h2 class="search-overlay__section-title">Professors</h2>
+                        ${results.professors.length ? '<ul class="professor-cards">' : `<p>No professors match that search. <a href=${universityData.root_url}/professors/>View all professors</a></p>`}
+                        ${results.professors.map(item => `
+                            <li class="professor-card__list-item">
+                                <a class="professor-card" href="${item.permalink}">
+                                    <img class="professor-card__image" src="${item.photo}" alt="${item.photo_alt}">
+                                    <span class="professor-card__name">${item.title}</span>
+                                </a>
+                            </li>`).join('')}
+                        ${results.professors.length ? '</ul>' : ''}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="one-third">
+                        <h2 class="search-overlay__section-title">Locations</h2>
+                        ${results.locations.length ? `<ul class="link-list min-list">` : `<p>No locations match that search. <a href=${universityData.root_url}/locations/>View all locations</a></p>`}
+                        ${results.locations.map(item => `<li><a href="${item.permalink}">${item.title}</a></li>`).join('')}
+                        ${results.locations.length ? '</ul>' : ''}
+
+                        <h2 class="search-overlay__section-title">Events</h2>
+                        ${results.events.length ? '' : `<p>No events match that search. <a href=${universityData.root_url}/events/>View all events</a></p>`}
+                        ${results.events.map(item => `
+                                <div class="event-summary">
+                                    <a class="event-summary__date event-summary__date t-center" href=${item.permalink}>
+                                        <span class="event-summary__month">${item.month}</span>
+                                        <span class="event-summary__day">${item.day}</span>
+                                    </a>
+                                    <div class="event-summary__content">
+                                        <h5 class="event-summary__title headline headline--tiny">
+                                            <a href=${item.permalink}>${item.title}</a>
+                                        </h5>
+                                        ${item.exerpt ? item.exerpt : item.description.slice(0, 60) + '...'}
+                                        <a href=${item.permalink} class="nu gray">Read more</a>
+                                    </div>
+                                </div>`).join('')}
+                    </div>
+                </div>`;
       this.isSpinnerVisible = false;
-    }).catch(() => {
-      this.resultsDiv.innerHTML = '<p>Unexpected error; please try again.</p>';
-      this.isSpinnerVisible = false;
-    });
+    } catch (error) {
+      console.error('Error fetching search results:', error);
+    }
   }
   openOverlay() {
     this.searchOverlay.classList.add('search-overlay--active');
